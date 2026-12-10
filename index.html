@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A CMU 15-618 project on GPU cross-attention for streaming brain–computer interface decoding.">
+  <meta name="description" content="Streaming spike attention for real-time brain–computer interface decoding. Read the final report and see the Allen RTX 2080 results.">
   <title>Streaming Spike-Token Attention for BCI Decoding</title>
   <style>
     :root {
@@ -224,6 +224,70 @@
     @media (max-width: 25rem) {
       .wrap { width: calc(100% - 2rem); }
     }
+
+    .hero { padding-block: clamp(2.25rem,5.5vw,4.2rem); }
+    .hero-intro { max-width: 56ch; margin: 1.15rem 0 1.3rem; font-size: 1.075rem; line-height: 1.63; }
+    .report-link { display: inline-block; padding: .7rem 1.05rem; background: var(--accent); color: white;
+      border-radius: .35rem; text-decoration: none; font-weight: 650; }
+    .report-link:hover { background: #104d40; }
+    :where(a, summary):focus-visible { outline: 3px solid #ac5b1e; outline-offset: 4px; }
+    .hero .overlap .label { color: var(--signal); }
+    .overlap .window-label { display: flex; justify-content: space-between; gap: .4rem; margin: 1.05rem 0 .35rem;
+      font-size: .82rem; color: #e3f6ef; font-variant-numeric: tabular-nums; }
+    .intervals { display: grid; grid-template-columns: repeat(21, minmax(0,1fr)); height: 1.18rem; }
+    .intervals span { background: repeating-linear-gradient(to right, #83d8b6 0 calc(5.26316% - 1px), #12332f calc(5.26316% - 1px) 5.26316%); }
+    .overlap-old .edge { grid-column: 1; background: #66827a; border-right: 1px solid #12332f; }
+    .overlap-old .retained { grid-column: 2 / 21; }
+    .overlap-new .retained { grid-column: 2 / 21; }
+    .overlap-new .edge { grid-column: 21; background: #f3c487; }
+    .overlap figcaption { margin-top: 1.05rem; }
+    .final-brief { max-width: 68ch; }
+    .final-brief p { line-height: 1.65; }
+    .final-brief table { margin-bottom: .8rem; }
+    .final-brief .measurement-note { color: var(--muted); font-size: .94rem; }
+    .site-history { margin: .2rem 0 2.5rem; }
+    .site-history > summary { width: min(100% - 3rem,68rem); margin: 0 auto; padding-block: 1.15rem;
+      border-block: 1px solid var(--line); cursor: pointer; color: var(--accent); font-weight: 650; }
+    .history-nav { display: flex; flex-wrap: wrap; gap: .5rem 1.3rem; margin-block: .9rem; }
+    .history-nav a { color: var(--accent); text-underline-offset: .18em; }
+    @media (max-width:48rem) { .hero figure { width: 100%; } }
+    @media (max-width:36rem) { .final-brief .measurements { font-size: .88rem; } }
+
+    .reuse-chart {
+      container-type: inline-size;
+      margin: 1.3rem 0; padding: clamp(.85rem, 3vw, 1.5rem);
+      border: 1px solid #c8d4d0; border-radius: .8rem;
+      background: white; color: #162b2e; font: 15px/1.35 system-ui, sans-serif;
+    }
+    .reuse-chart h3 { margin: 0 0 .3rem; font: bold 1.2rem/1.25 Georgia, serif; }
+    .reuse-chart figcaption { margin: 0 0 .8rem; color: #465b5e; font-size: .88rem; }
+    .reuse-chart ol { list-style: none; padding: 0; margin: 0; }
+    .reuse-chart li, .reuse-chart .axis {
+      display: grid;
+      grid-template-columns: minmax(0, .94fr) minmax(0, 1fr) 4.65rem;
+      align-items: center;
+      column-gap: .7rem;
+    }
+    .reuse-chart ol li { min-height: 2.15rem; max-width: none; margin: 0; padding: 0; font: inherit; }
+    .reuse-chart .track {
+      display: flex;
+      align-items: center;
+      height: 100%;
+      background: repeating-linear-gradient(to right, #dce5df 0 1px, transparent 1px 25%);
+      border-right: 1px solid #dce5df;
+    }
+    .reuse-chart .bar { height: .62rem; width: calc(var(--share) * 2.5%); background: #156754; }
+    .reuse-chart .value { text-align: right; font-variant-numeric: tabular-nums; color: #12332f; font-weight: 650; }
+    .reuse-chart .ticks { grid-column: 2; display: flex; justify-content: space-between; margin-top: .25rem; color: #465b5e; font-size: .73rem; }
+    @container (max-width: 35rem) {
+      .reuse-chart ol li { grid-template-columns: minmax(0, 1fr) auto; row-gap: .28rem; padding: .28rem 0 .38rem; }
+      .reuse-chart .method { grid-column: 1; }
+      .reuse-chart .value { grid-column: 2; grid-row: 1; }
+      .reuse-chart .track { grid-column: 1 / -1; height: .5rem; background: #edf2ee; border: 0; }
+      .reuse-chart .bar { height: .5rem; }
+      .reuse-chart .axis { display: block; }
+      .reuse-chart .ticks { margin-top: 0; }
+    }
   </style>
 </head>
 <body>
@@ -238,68 +302,93 @@
         <p class="label">Parallel Computer Architecture and Programming</p>
         <h1 id="project-title">Streaming Spike-Token Attention for BCI Decoding</h1>
         <p class="authors">Silvia Song (jiayuns) · Vikram Mani (vmani)</p>
+        <p class="hero-intro">Decoding time affects how quickly a brain-controlled cursor can respond. Our decoder predicts velocity every 50&nbsp;ms using the preceding second of spikes. Reusing work across windows cut median prediction time on Allen from 10.48 to <strong>3.19&nbsp;ms</strong> on one RTX&nbsp;2080.</p>
+        <a class="report-link" href="final-report.pdf">Read the final report (PDF)</a>
       </div>
-
-      <figure>
-        <p class="label">Overlapping windows</p>
-        <svg viewBox="0 0 360 140" aria-hidden="true">
-          <rect x="121" y="6" width="118" height="122" rx="5" fill="#a7f0cd" fill-opacity=".12"/>
-          <g fill="#e3f6ef" font-family="system-ui, sans-serif" font-size="13">
-            <text x="12" y="24">Previous window</text>
-            <text x="246" y="78">Next window</text>
-          </g>
-          <g fill="none" stroke="#b3cfc4" stroke-width="1.5">
-            <rect x="11" y="33" width="228" height="27" rx="4"/>
-            <rect x="121" y="87" width="228" height="27" rx="4"/>
-          </g>
-          <g fill="#a7f0cd">
-            <circle cx="136" cy="46.5" r="3.3"/><circle cx="157" cy="46.5" r="3.3"/>
-            <circle cx="192" cy="46.5" r="3.3"/><circle cx="207" cy="46.5" r="3.3"/>
-            <circle cx="224" cy="46.5" r="3.3"/><circle cx="136" cy="100.5" r="3.3"/>
-            <circle cx="157" cy="100.5" r="3.3"/><circle cx="192" cy="100.5" r="3.3"/>
-            <circle cx="207" cy="100.5" r="3.3"/><circle cx="224" cy="100.5" r="3.3"/>
-          </g>
-          <g fill="#b3cfc4">
-            <circle cx="24" cy="46.5" r="3.3"/><circle cx="49" cy="46.5" r="3.3"/>
-            <circle cx="63" cy="46.5" r="3.3"/><circle cx="94" cy="46.5" r="3.3"/>
-            <circle cx="260" cy="100.5" r="3.3"/><circle cx="269" cy="100.5" r="3.3"/>
-            <circle cx="295" cy="100.5" r="3.3"/><circle cx="322" cy="100.5" r="3.3"/>
-            <circle cx="335" cy="100.5" r="3.3"/>
-          </g>
-        </svg>
-        <figcaption>The highlighted spike bin appears in both decoding windows.</figcaption>
+      <figure class="overlap">
+        <p class="label">Two consecutive decoding windows</p>
+        <div class="window-label"><span>Previous window</span><span>0–1,000 ms</span></div>
+        <div class="intervals overlap-old" aria-hidden="true"><span class="edge"></span><span class="retained"></span></div>
+        <div class="window-label"><span>Next window</span><span>50–1,050 ms</span></div>
+        <div class="intervals overlap-new" aria-hidden="true"><span class="retained"></span><span class="edge"></span></div>
+        <figcaption>Each block spans 50&nbsp;ms. The two windows share 19 of their 20 intervals. Only the last interval in the next window contains new recording time.</figcaption>
       </figure>
     </section>
 
     <nav class="toc" aria-label="Sections">
       <ul class="wrap">
-        <li><a href="#summary-title">Summary</a></li>
-        <li><a href="#milestone">Milestone</a></li>
-        <li><a href="#background">Background</a></li>
-        <li><a href="#challenge">Challenge</a></li>
-        <li><a href="#resources">Resources</a></li>
-        <li><a href="#goals">Goals</a></li>
-        <li><a href="#platform">Platform</a></li>
-        <li><a href="#schedule">Schedule</a></li>
+        <li><a href="#results">Results</a></li>
+        <li><a href="#optimizations">Optimizations</a></li>
+        <li><a href="#breakdown">Execution time</a></li>
+        <li><a href="#materials-title">Materials</a></li>
+        <li><a href="#history">Project history</a></li>
       </ul>
     </nav>
 
-    <div class="details wrap">
-      <section aria-labelledby="summary-title">
-        <h2 id="summary-title">Project summary</h2>
-        <p class="summary">Brain–computer interfaces need to turn neural activity into commands quickly. Models such as POYO process overlapping windows of neural spikes from scratch, so some attention work repeats as the window moves. We compare fresh and cached CUDA implementations on synthetic and recorded spike data to find when reusing partial attention results reduces latency and how GPU tiling and work distribution affect the tradeoff.</p>
+    <div class="details wrap" id="results">
+      <section class="final-brief" aria-labelledby="summary-title">
+        <h2 id="summary-title">Did we meet the 10 ms target?</h2>
+        <p>The Allen Neuropixels recording supplied about 25,500 spike and boundary records per one-second window. With two processor layers and FP32 arithmetic, the streaming model met the latency target at both the median and the 99th percentile.</p>
+        <table class="measurements">
+          <caption>End-to-end prediction time on Allen, RTX 2080</caption>
+          <thead><tr><th scope="col">Implementation</th><th scope="col">Median</th><th scope="col">99th percentile</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Original POYO</th><td>10.48 ms</td><td>10.87 ms</td></tr>
+            <tr><th scope="row">Streaming POYO</th><td><strong>3.19 ms</strong></td><td><strong>3.60 ms</strong></td></tr>
+          </tbody>
+        </table>
+        <p class="measurement-note">The 3.28× median speedup includes CPU planning, data transfers and GPU execution, from prepared input tokens through the velocity prediction returned to the CPU.</p>
+        <p class="measurement-note">The final FP32 predictions agreed with the original model to within 1.45&nbsp;×&nbsp;10<sup>−6</sup>, measured relative to the largest absolute reference output in each window. Both models used the same fixed random weights for this check.</p>
       </section>
-
-      <section class="materials" aria-labelledby="materials-title">
+      <aside class="materials" aria-labelledby="materials-title">
         <h2 id="materials-title">Project materials</h2>
         <ul>
-          <li><a href="proposal.pdf">Project proposal (PDF)</a><span class="when">Submitted Mon, Nov 9</span></li>
-          <li><a href="milestone.pdf">Milestone report (PDF)</a><span class="when">Posted Mon, Nov 23</span></li>
-          <li><span class="pending">Final report</span><span class="when">Due Thu, Dec 10</span></li>
-          <li><span class="pending">Poster session</span><span class="when">Fri, Dec 11, 8:30–11:30 am</span></li>
+          <li><a href="final-report.pdf">Final report (PDF)</a><span class="when">December 10 · 10 pages</span></li>
+          <li><a href="milestone.pdf">Milestone report (PDF)</a><span class="when">November 23</span></li>
+          <li><a href="proposal.pdf">Project proposal (PDF)</a><span class="when">November 9</span></li>
+          <li>Poster session<span class="when">December 11 · 8:30–11:30 am</span></li>
         </ul>
-      </section>
+      </aside>
     </div>
+
+    <section class="section wrap" id="optimizations" aria-labelledby="optimization-title">
+      <header><h2 id="optimization-title">Which reuse saved time?</h2></header>
+      <div class="prose">
+        <p>Two spikes from the same neuron share an embedding before time rotation. Across 40 Allen windows, caching key and value projections reduced the number of rows projected from 1,018,957 to 8,429. This accounted for the largest share of the saving.</p>
+        <figure class="reuse-chart" aria-labelledby="reuse-chart-title" aria-describedby="reuse-chart-scope">
+          <figcaption>
+            <h3 id="reuse-chart-title">Share of full-model time saved</h3>
+            <span id="reuse-chart-scope">Two-layer FP32 on Allen, RTX 2080. Enabling the methods in this order saved 4.473 ms per window, from 7.708 to 3.235 ms on average.</span>
+          </figcaption>
+          <ol>
+            <li style="--share:33.787"><span class="method">Reuse neuron/type key and value projections</span><span class="track" aria-hidden="true"><span class="bar"></span></span><span class="value">33.787%</span></li>
+            <li style="--share:14.088"><span class="method">Reuse spike rotations across windows</span><span class="track" aria-hidden="true"><span class="bar"></span></span><span class="value">14.088%</span></li>
+            <li style="--share:22.951"><span class="method">Reuse fixed slot queries and rotations</span><span class="track" aria-hidden="true"><span class="bar"></span></span><span class="value">22.951%</span></li>
+            <li style="--share:22.656"><span class="method">Reuse marker and spike-group summaries</span><span class="track" aria-hidden="true"><span class="bar"></span></span><span class="value">22.656%</span></li>
+            <li style="--share:5.559"><span class="method">Check intervals and batch index transfers</span><span class="track" aria-hidden="true"><span class="bar"></span></span><span class="value">5.559%</span></li>
+            <li style="--share:0.959"><span class="method">Replay the processor and decoder graph</span><span class="track" aria-hidden="true"><span class="bar"></span></span><span class="value">0.959%</span></li>
+          </ol>
+          <div class="axis" aria-hidden="true"><div class="ticks"><span>0</span><span>10</span><span>20</span><span>30</span><span>40%</span></div></div>
+        </figure>
+        <p>The same 32 slot IDs appear at the same eight times in every window, so their queries can be reused. The 6,178 START and END markers also repeat. Together, reusing marker summaries and matching spike-group summaries skipped 154.6 million of 260.9 million query–record comparisons.</p>
+      </div>
+    </section>
+
+    <section class="section wrap" id="breakdown" aria-labelledby="breakdown-title">
+      <header><h2 id="breakdown-title">Where execution time goes</h2></header>
+      <div class="prose">
+        <p>In a separate profile of the final two-layer model on Allen, window preparation and planning took <strong>0.56&nbsp;ms (17.7%)</strong>, the encoder took <strong>1.23&nbsp;ms (38.7%)</strong>, and the processor and decoder took <strong>1.38&nbsp;ms (43.6%)</strong>. The processor and decoder together make up the largest remaining share.</p>
+        <p>Increasing processor depth to 24 layers pushed the model to the edge of the 10&nbsp;ms budget. With the encoder in FP32 and the processor and decoder in FP16, latency reached 9.80&nbsp;ms at the median and 10.21&nbsp;ms at the 99th percentile.</p>
+        <p>Spike density mattered. In an earlier comparison on sparse FALCON H1 windows, recomputing attention took 2.37&nbsp;ms per prediction and streaming took 2.91&nbsp;ms. On the denser Allen windows in that same experiment, streaming was faster (3.27 versus 4.14&nbsp;ms). Reuse pays off when the work it skips outweighs the cost of finding and combining cached results.</p>
+      </div>
+    </section>
+
+    <details class="site-history" id="history">
+      <summary>Project history: milestone, proposal and schedule</summary>
+      <nav class="history-nav wrap" aria-label="Earlier project sections">
+        <a href="#milestone">Milestone</a><a href="#background">Background</a><a href="#challenge">Challenge</a>
+        <a href="#resources">Resources</a><a href="#goals">Goals</a><a href="#platform">Platform</a><a href="#schedule">Schedule</a>
+      </nav>
 
     <section class="section wrap" id="milestone" aria-labelledby="milestone-title">
       <header>
@@ -323,7 +412,7 @@
           </tbody>
         </table>
         <p>On the 425-window recorded replay, fresh CUDA took 0.717 ms with its original splits. Using the same splits as the cache, fresh CUDA took 0.793 ms and cached CUDA took 0.789 ms. The largest measured gain in the table came on the generated stream with 32,000 spikes per window (1.14×).</p>
-        <p><a href="milestone.pdf">Read the full milestone report (PDF)</a> or <a href="#schedule">see the remaining experiments and owners</a>.</p>
+        <p><a href="milestone.pdf">Read the full milestone report (PDF)</a> or <a href="#schedule">see the milestone schedule</a>.</p>
       </div>
     </section>
 
@@ -503,6 +592,7 @@
         </table>
       </div>
     </section>
+    </details>
   </main>
 
   <footer class="wrap label">15-618 Final Project · Silvia Song &amp; Vikram Mani</footer>
